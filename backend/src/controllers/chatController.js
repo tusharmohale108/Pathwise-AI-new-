@@ -19,10 +19,11 @@ exports.chat = async (req, res, next) => {
         });
 
         const result = await chat.sendMessage(message);
-        const response = await result.response;
+        const responseText = await result.response.text();
         
-        res.status(200).json({ response: response.text() });
+        res.status(200).json({ response: responseText });
     } catch (error) {
+        console.error("Chat error:", error.message || error);
         next(error);
     }
 };

@@ -1,5 +1,10 @@
 const { getRoadmapModel } = require('../services/geminiService');
 
+const extractJson = (text) => {
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    return JSON.parse(match ? match[1] : text.trim());
+};
+
 exports.generateQuiz = async (req, res, next) => {
     try {
         const { goal } = req.body;
@@ -19,9 +24,9 @@ exports.generateQuiz = async (req, res, next) => {
 
         const model = getRoadmapModel();
         const result = await model.generateContent(prompt);
-        const response = await result.response;
+        const rawText = await result.response.text();
         
-        const quizData = JSON.parse(response.text());
+        const quizData = extractJson(rawText);
         res.status(200).json(quizData);
     } catch (error) {
         next(error);
@@ -65,9 +70,9 @@ exports.evaluateAndGenerateRoadmap = async (req, res, next) => {
 
         const model = getRoadmapModel();
         const result = await model.generateContent(prompt);
-        const response = await result.response;
+        const rawText = await result.response.text();
         
-        const roadmapData = JSON.parse(response.text());
+        const roadmapData = extractJson(rawText);
         res.status(200).json(roadmapData);
     } catch (error) {
         next(error);
@@ -80,26 +85,28 @@ exports.generatePracticeProblem = async (req, res, next) => {
         if (!moduleContext) return res.status(400).json({ error: 'Missing module context' });
 
         const prompt = `
-            The user just completed a learning module with the following details:
+            The user just completed a learning phase with the following details:
             ${JSON.stringify(moduleContext)}
 
-            Generate a single, practical multiple-choice question to test if they actually learned the material in this module.
-            Provide a raw JSON object containing:
+            Generate a 3-question multiple-choice quiz to test if they actually learned the material in this phase.
+            Provide a raw JSON array of objects. Each object must contain:
+            - "id": a unique string or number
             - "question": The scenario/problem statement
             - "options": An array of 4 possible answers
             - "correctAnswer": The exact string of the correct option
             - "explanation": A brief explanation of why it is correct.
 
-            Do not wrap the JSON in markdown backticks.
+            Respond ONLY with the raw JSON array. Do not include markdown formatting like \`\`\`json.
         `;
 
         const model = getRoadmapModel();
         const result = await model.generateContent(prompt);
-        const response = await result.response;
+        const rawText = await result.response.text();
         
-        const problemData = JSON.parse(response.text());
+        const problemData = extractJson(rawText);
         res.status(200).json(problemData);
     } catch (error) {
+        console.error("Checkpoint generation error:", error);
         next(error);
     }
 };

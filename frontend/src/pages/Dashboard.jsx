@@ -23,13 +23,18 @@ function Dashboard({ roadmap, setRoadmap }) {
     localStorage.setItem('pathwise_completed_tasks', JSON.stringify(completedTasks));
   }, [completedTasks]);
 
+  useEffect(() => {
+    // When a new roadmap is loaded, sync from localStorage (which was cleared on generation)
+    const saved = localStorage.getItem('pathwise_completed_tasks');
+    setCompletedTasks(saved ? JSON.parse(saved) : []);
+  }, [roadmap]);
+
   const triggerCheckpoint = async (mIdx) => {
     const moduleData = roadmap.modules[mIdx];
     const toastId = toast.loading('Unlocking Module Checkpoint...');
     try {
-      const problem = await generatePracticeProblem(moduleData);
-      // The API returns a single problem object, wrap it in array for QuizModal
-      setPracticeProblem([{ ...problem, id: 'practice-1' }]);
+      const problems = await generatePracticeProblem(moduleData);
+      setPracticeProblem(problems);
       setIsPracticeOpen(true);
       toast.dismiss(toastId);
     } catch (err) {
@@ -58,7 +63,6 @@ function Dashboard({ roadmap, setRoadmap }) {
           const wasModuleComplete = moduleTaskIds.every(id => prev.includes(id));
 
           if (isModuleComplete && !wasModuleComplete) {
-            // Trigger checkpoint asynchronously to not block state update
             setTimeout(() => triggerCheckpoint(mIdx), 500);
           }
         }
@@ -69,14 +73,14 @@ function Dashboard({ roadmap, setRoadmap }) {
 
   const handleAdapt = async (performance) => {
     setIsAdapting(true);
-    const toastId = toast.loading('Adapting your roadmap...');
+    const toastId = toast.loading('Reorganizing your mission...');
     try {
       const updatedRoadmap = await adaptPath(roadmap, performance);
       setRoadmap(updatedRoadmap);
-      toast.success('Roadmap successfully adapted!', { id: toastId });
+      toast.success('Mission reorganized successfully!', { id: toastId });
     } catch (err) {
       console.error(err);
-      toast.error('Failed to adapt roadmap.', { id: toastId });
+      toast.error('Failed to reorganize mission.', { id: toastId });
     } finally {
       setIsAdapting(false);
     }
@@ -85,19 +89,19 @@ function Dashboard({ roadmap, setRoadmap }) {
   const handlePracticeSubmit = async (isCorrect) => {
     setIsPracticeOpen(false);
     if (isCorrect) {
-       toast.success("Awesome job! You've mastered this module.");
+       toast.success("Awesome job! You've mastered this phase.");
     } else {
        toast.error("Looks like you struggled. Adapting your path...", { duration: 4000 });
-       handleAdapt('skipped'); // 'skipped' translates to 'struggled/slow down' in our prompt
+       handleAdapt('skipped');
     }
   };
 
   if (!roadmap) {
     return (
       <div className="card max-w-lg mx-auto mt-16 text-center">
-        <h2 className="text-2xl font-bold mb-4">No Roadmap Found</h2>
-        <p className="text-gray-400 mb-8">You need to generate a roadmap first to see your dashboard.</p>
-        <button className="btn-primary w-full" onClick={() => navigate('/')}>Go to Onboarding</button>
+        <h2 className="text-2xl font-bold mb-4 text-gray-800">No Deployment Path Found</h2>
+        <p className="text-gray-500 mb-8">You need to generate a deployment path first to see your mission dashboard.</p>
+        <button className="btn-primary w-full" onClick={() => navigate('/')}>Deploy Now</button>
       </div>
     );
   }
@@ -131,7 +135,7 @@ function Dashboard({ roadmap, setRoadmap }) {
   const getResourceIcon = (type) => {
     switch(type?.toLowerCase()) {
       case 'video': return <PlayCircle size={16} />;
-      case 'course': return <GraduationCap size={16} />;
+      case 'course': case 'manual': return <GraduationCap size={16} />;
       default: return <BookOpen size={16} />;
     }
   };
@@ -160,36 +164,36 @@ function Dashboard({ roadmap, setRoadmap }) {
       <div className="lg:col-span-2 space-y-8">
         
         {/* Header Card */}
-        <motion.div variants={itemVariants} className="bg-gray-900/60 backdrop-blur-xl rounded-2xl border border-blue-500/30 p-8 shadow-[0_0_40px_rgba(59,130,246,0.1)] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
-          <h1 className="text-3xl font-extrabold flex items-center gap-3 mb-2 text-white">
-            <Award className="text-purple-400" size={36} />
+        <motion.div variants={itemVariants} className="bg-white rounded-2xl border border-orange-200 p-8 shadow-lg shadow-orange-100/40 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-orange-400 via-amber-400 to-yellow-400"></div>
+          <h1 className="text-3xl font-extrabold flex items-center gap-3 mb-2 text-gray-800">
+            <Award className="text-orange-500" size={36} />
             {roadmap.roadmapTitle}
           </h1>
-          <p className="text-gray-400 mb-6 font-medium">Estimated Time: {roadmap.estimatedWeeks} weeks</p>
+          <p className="text-gray-500 mb-6 font-medium">Estimated Time: {roadmap.estimatedWeeks} weeks</p>
 
           {roadmap.skillGapReport && (
-            <div className="mb-6 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-              <h3 className="text-sm font-bold text-blue-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+            <div className="mb-6 p-4 bg-orange-50 border border-orange-200 rounded-xl">
+              <h3 className="text-sm font-bold text-orange-600 uppercase tracking-wider mb-1 flex items-center gap-2">
                 <Target size={16} /> Skill Gap Analysis
               </h3>
-              <p className="text-gray-300 text-sm leading-relaxed">{roadmap.skillGapReport}</p>
+              <p className="text-gray-600 text-sm leading-relaxed">{roadmap.skillGapReport}</p>
             </div>
           )}
 
           {/* Progress Bar */}
-          <div className="bg-gray-900/80 p-5 rounded-xl border border-gray-700/50">
+          <div className="bg-orange-50/80 p-5 rounded-xl border border-orange-100">
             <div className="flex justify-between mb-3">
-              <span className="font-semibold text-gray-200">Overall Progress</span>
-              <span className="text-blue-400 font-bold">{progressPercentage}%</span>
+              <span className="font-semibold text-gray-700">Overall Progress</span>
+              <span className="text-orange-600 font-bold">{progressPercentage}%</span>
             </div>
-            <div className="h-3 w-full bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-3 w-full bg-orange-100 rounded-full overflow-hidden">
               <div 
-                className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-1000 ease-out"
+                className="h-full bg-gradient-to-r from-orange-400 to-amber-400 transition-all duration-1000 ease-out rounded-full"
                 style={{ width: `${progressPercentage}%` }} 
               />
             </div>
-            <p className="text-gray-500 text-sm mt-3 text-right font-medium">
+            <p className="text-gray-400 text-sm mt-3 text-right font-medium">
               {completedCount} of {totalTasks} tasks completed
             </p>
           </div>
@@ -197,18 +201,18 @@ function Dashboard({ roadmap, setRoadmap }) {
 
         {/* Modules List */}
         <motion.div variants={itemVariants}>
-          <h2 className="text-2xl font-bold mb-6 text-white border-b border-gray-800 pb-3">Your Learning Modules</h2>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800 border-b border-orange-200 pb-3">Deployment Preparation Phases</h2>
           <div className="space-y-6">
             {roadmap.modules?.map((mod, mIdx) => (
               <motion.div 
                 key={mIdx} 
                 variants={itemVariants}
-                className="bg-gray-900/40 backdrop-blur-md rounded-2xl border border-gray-800 p-6 transition-all hover:border-gray-600 hover:bg-gray-900/60"
+                className="bg-white rounded-2xl border border-orange-100 p-6 transition-all hover:border-orange-300 hover:shadow-md hover:shadow-orange-100/40"
               >
-                <h3 className="text-xl font-bold text-blue-400 mb-2">
+                <h3 className="text-xl font-bold text-orange-600 mb-2">
                   Week {mod.week}: {mod.title}
                 </h3>
-                <p className="text-gray-300 text-sm mb-5 leading-relaxed">{mod.description}</p>
+                <p className="text-gray-500 text-sm mb-5 leading-relaxed">{mod.description}</p>
                 
                 <ul className="space-y-2 mb-6">
                   {mod.tasks?.map((task, tIdx) => {
@@ -218,15 +222,15 @@ function Dashboard({ roadmap, setRoadmap }) {
                       <motion.li 
                         whileHover={{ x: 4 }}
                         key={taskId} 
-                        className={`flex items-start gap-3 p-2 rounded-lg cursor-pointer transition-colors hover:bg-gray-700/50 ${isCompleted ? 'opacity-50 line-through' : ''}`}
+                        className={`flex items-start gap-3 p-2.5 rounded-xl cursor-pointer transition-colors hover:bg-orange-50 ${isCompleted ? 'opacity-50 line-through' : ''}`}
                         onClick={() => toggleTask(taskId)}
                       >
                         {isCompleted ? (
-                          <CheckCircle size={20} className="text-blue-500 mt-0.5 flex-shrink-0" />
+                          <CheckCircle size={20} className="text-orange-500 mt-0.5 flex-shrink-0" />
                         ) : (
-                          <Circle size={20} className="text-gray-500 mt-0.5 flex-shrink-0" />
+                          <Circle size={20} className="text-gray-300 mt-0.5 flex-shrink-0" />
                         )}
-                        <span className="text-gray-200">{task}</span>
+                        <span className="text-gray-700">{task}</span>
                       </motion.li>
                     );
                   })}
@@ -234,8 +238,8 @@ function Dashboard({ roadmap, setRoadmap }) {
 
                 {/* Resources */}
                 {mod.resources && mod.resources.length > 0 && (
-                  <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700/50">
-                    <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Recommended Resources</h4>
+                  <div className="bg-orange-50/60 rounded-xl p-4 border border-orange-100">
+                    <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Recommended Resources</h4>
                     <div className="flex flex-wrap gap-3">
                       {mod.resources.map((res, rIdx) => (
                         <a 
@@ -243,11 +247,11 @@ function Dashboard({ roadmap, setRoadmap }) {
                           href={res.link} 
                           target="_blank" 
                           rel="noreferrer"
-                          className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-xs py-1.5 px-3 rounded-full transition-colors"
+                          className="flex items-center gap-2 bg-white hover:bg-orange-50 border border-orange-200 text-gray-600 text-xs py-1.5 px-3 rounded-full transition-colors shadow-sm"
                         >
                           {getResourceIcon(res.type)}
                           <span>{res.title}</span>
-                          <ExternalLink size={12} className="text-gray-500" />
+                          <ExternalLink size={12} className="text-gray-400" />
                         </a>
                       ))}
                     </div>
@@ -264,18 +268,18 @@ function Dashboard({ roadmap, setRoadmap }) {
         <div className="sticky top-8 space-y-6">
           
           {/* Daily Planner Widget */}
-          <div className="bg-gray-900/60 backdrop-blur-xl rounded-2xl border border-gray-800 p-6 shadow-xl">
-            <h2 className="text-lg font-bold flex items-center gap-2 mb-2 text-white">
-              <Calendar size={20} className="text-blue-400" /> Daily Planner
+          <div className="bg-white rounded-2xl border border-orange-200 p-6 shadow-lg shadow-orange-100/40">
+            <h2 className="text-lg font-bold flex items-center gap-2 mb-2 text-gray-800">
+              <Calendar size={20} className="text-orange-500" /> Daily Planner
             </h2>
             <p className="text-gray-400 text-sm mb-5">
               Focus on these tasks today to stay on track.
             </p>
             
-            <div className="bg-gray-900/80 p-4 rounded-xl border border-gray-800">
-              <h4 className="font-semibold mb-4 text-gray-300">Today's Focus</h4>
+            <div className="bg-orange-50/80 p-4 rounded-xl border border-orange-100">
+              <h4 className="font-semibold mb-4 text-gray-700">Today's Focus</h4>
               {allDone ? (
-                <p className="text-green-400 text-sm flex items-center gap-2 font-medium">
+                <p className="text-green-600 text-sm flex items-center gap-2 font-medium">
                   <Award size={18} /> All tasks completed! Great job!
                 </p>
               ) : (
@@ -290,8 +294,8 @@ function Dashboard({ roadmap, setRoadmap }) {
                         className="flex items-start gap-3 cursor-pointer group"
                         onClick={() => toggleTask(task.id)}
                       >
-                        <Circle size={18} className="text-blue-500 mt-0.5 flex-shrink-0 group-hover:text-blue-400 transition-colors" />
-                        <span className="text-sm text-gray-300 group-hover:text-gray-100 transition-colors">{task.text}</span>
+                        <Circle size={18} className="text-orange-400 mt-0.5 flex-shrink-0 group-hover:text-orange-600 transition-colors" />
+                        <span className="text-sm text-gray-600 group-hover:text-gray-800 transition-colors">{task.text}</span>
                       </motion.div>
                     ))}
                   </AnimatePresence>
@@ -300,23 +304,23 @@ function Dashboard({ roadmap, setRoadmap }) {
             </div>
             
             <button className="btn-secondary w-full mt-6" onClick={() => navigate('/mentor')}>
-              <MessageCircle size={18} /> Chat with Mentor
+              <MessageCircle size={18} /> Contact Field Assistant
             </button>
           </div>
 
           {/* Adapt Plan Widget */}
-          <div className="bg-gray-900/60 backdrop-blur-xl rounded-2xl border border-dashed border-gray-600 p-6 shadow-xl">
-            <h2 className="text-lg font-bold flex items-center gap-2 mb-2 text-white">
-              <RefreshCw size={18} className={`text-purple-400 ${isAdapting ? "animate-spin" : ""}`} /> Adapt Plan
+          <div className="bg-white rounded-2xl border-2 border-dashed border-orange-200 p-6 shadow-md">
+            <h2 className="text-lg font-bold flex items-center gap-2 mb-2 text-gray-800">
+              <RefreshCw size={18} className={`text-orange-500 ${isAdapting ? "animate-spin" : ""}`} /> Reorganize Mission
             </h2>
             <p className="text-gray-400 text-sm mb-5">
-              Pace too fast or too slow? Let AI dynamically adjust your upcoming modules.
+              Task too difficult? Let AI dynamically adapt your training and workload.
             </p>
             <div className="space-y-3">
               <motion.button 
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full bg-green-600/20 hover:bg-green-600/30 text-green-400 border border-green-600/50 font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50" 
+                className="w-full bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-medium py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50" 
                 disabled={isAdapting} 
                 onClick={() => handleAdapt('fast')}
               >
@@ -325,7 +329,7 @@ function Dashboard({ roadmap, setRoadmap }) {
               <motion.button 
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50" 
+                className="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-medium py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50" 
                 disabled={isAdapting} 
                 onClick={() => handleAdapt('skipped')}
               >
@@ -341,7 +345,7 @@ function Dashboard({ roadmap, setRoadmap }) {
         isOpen={isPracticeOpen}
         questions={practiceProblem}
         title="Module Checkpoint"
-        description="Let's make sure you understood this module before moving on."
+        description="Let's make sure you understood this phase before moving on."
         onSubmit={handlePracticeSubmit}
         mode="practice"
       />

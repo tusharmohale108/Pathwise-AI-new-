@@ -1,5 +1,10 @@
 const { getRoadmapModel } = require('../services/geminiService');
 
+const extractJson = (text) => {
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    return JSON.parse(match ? match[1] : text.trim());
+};
+
 exports.generatePath = async (req, res, next) => {
     try {
         const { goal, skillLevel, timePerDay } = req.body;
@@ -9,34 +14,35 @@ exports.generatePath = async (req, res, next) => {
         }
 
         const prompt = `
-            You are an expert AI learning mentor. Create a personalized learning roadmap for a user.
-            Goal: ${goal}
+            You are an expert AI NGO Coordinator. Create a rapid training and deployment roadmap for a volunteer.
+            Urgent Task: ${goal}
             Current Skill Level: ${skillLevel}
             Time Available Per Day: ${timePerDay}
 
             Provide a structured JSON response containing:
             1. "roadmapTitle": A short title for the plan.
             2. "estimatedWeeks": Estimated time to complete.
-            3. "modules": An array of learning modules. Each module should have:
-               - "week": Week number.
-               - "title": Module title.
-               - "description": Brief description.
-               - "tasks": An array of strings representing daily tasks.
-               - "resources": An array of 2-3 recommended resources (e.g., free courses, YouTube videos, articles). Each resource must have:
+            3. "modules": An array of deployment preparation phases. Each phase should have:
+               - "week": Week number (can be day number if it's rapid).
+               - "title": Phase title.
+               - "description": Brief description of what they will do.
+               - "tasks": An array of strings representing specific daily tasks.
+               - "resources": An array of 2-3 recommended resources to upskill them (e.g., free short courses, YouTube videos, manuals). Each resource must have:
                  - "title": The title of the resource.
-                 - "type": "Video" | "Course" | "Article"
-                 - "link": A relevant search URL (e.g., "https://www.youtube.com/results?search_query=...")
+                 - "type": "Video" | "Manual" | "Article"
+                 - "link": A relevant search URL
 
-            Respond ONLY with the raw JSON. Do not include markdown formatting like \`\`\`json.
+            Respond ONLY with the raw JSON. Do not include any markdown formatting like \`\`\`json.
         `;
 
         const model = getRoadmapModel();
         const result = await model.generateContent(prompt);
-        const response = await result.response;
+        const rawText = await result.response.text();
         
-        const roadmapData = JSON.parse(response.text());
+        const roadmapData = extractJson(rawText);
         res.status(200).json(roadmapData);
     } catch (error) {
+        console.error("Roadmap generation error:", error);
         next(error);
     }
 };
@@ -49,33 +55,28 @@ exports.adaptPath = async (req, res, next) => {
             return res.status(400).json({ error: 'Missing required fields: currentRoadmap, performance' });
         }
 
-        let adaptationInstruction = "";
-        if (performance === "fast") {
-            adaptationInstruction = "The user is completing tasks very quickly. Please adjust the remaining modules in this roadmap to increase the difficulty, depth, and volume of the topics.";
-        } else if (performance === "skipped") {
-            adaptationInstruction = "The user is skipping tasks and finding the pace too demanding. Please adjust the remaining modules to significantly reduce the workload, break down concepts into smaller steps, and provide simpler foundational tasks.";
-        } else {
-            return res.status(200).json(currentRoadmap);
-        }
+        const instruction = performance === 'fast' 
+            ? "The volunteer is completing tasks very quickly. Condense the remaining phases and add more advanced field responsibilities." 
+            : "The volunteer is struggling with the current tasks. Break down the upcoming phases into smaller, simpler steps and add more foundational training resources.";
 
         const prompt = `
-            You are an expert AI learning mentor. 
-            Here is the user's current learning roadmap:
+            You are an expert AI NGO Coordinator. The volunteer is currently following this deployment roadmap:
             ${JSON.stringify(currentRoadmap)}
 
-            Feedback: ${adaptationInstruction}
+            ${instruction}
 
-            Provide an updated structured JSON response with the EXACT same schema, including the "resources" array for each module.
-            Ensure the JSON is raw without markdown backticks.
+            Provide the updated roadmap in the exact same structured JSON format as the original.
+            Respond ONLY with the raw JSON. Do not include markdown formatting.
         `;
 
         const model = getRoadmapModel();
         const result = await model.generateContent(prompt);
-        const response = await result.response;
+        const rawText = await result.response.text();
         
-        const updatedRoadmapData = JSON.parse(response.text());
+        const updatedRoadmapData = extractJson(rawText);
         res.status(200).json(updatedRoadmapData);
     } catch (error) {
+        console.error("Roadmap adapt error:", error);
         next(error);
     }
 };

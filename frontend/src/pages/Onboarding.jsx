@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { generatePath } from '../services/api';
-import { Loader2, Zap, Brain } from 'lucide-react';
+import { Loader2, Zap, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 
@@ -14,19 +14,20 @@ function Onboarding({ setRoadmap }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!goal) return toast.error("Please enter a learning goal.");
+    if (!goal) return toast.error("Please enter a task.");
     
     setLoading(true);
-    const toastId = toast.loading('Generating your personalized roadmap...');
+    const toastId = toast.loading('Generating your deployment path...');
 
     try {
       const data = await generatePath(goal, skillLevel, timePerDay);
+      localStorage.removeItem('pathwise_completed_tasks');
       setRoadmap(data);
-      toast.success('Roadmap generated successfully!', { id: toastId });
+      toast.success('Deployment path generated!', { id: toastId });
       navigate('/dashboard');
     } catch (err) {
       console.error(err);
-      toast.error('Failed to generate roadmap. Please try again.', { id: toastId });
+      toast.error('Failed to generate path. Please try again.', { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -37,27 +38,27 @@ function Onboarding({ setRoadmap }) {
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="max-w-xl mx-auto mt-12 bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8 text-center relative overflow-hidden"
+      className="max-w-xl mx-auto mt-12 bg-white border border-orange-200 rounded-3xl shadow-xl shadow-orange-100/60 p-8 text-center relative overflow-hidden"
     >
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
+      <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-orange-400 via-amber-400 to-yellow-400"></div>
 
-      <div className="mx-auto bg-blue-500/10 w-20 h-20 rounded-2xl flex items-center justify-center mb-8 shadow-[0_0_30px_rgba(59,130,246,0.2)]">
-        <Brain className="text-blue-400" size={40} />
+      <div className="mx-auto bg-orange-100 w-20 h-20 rounded-2xl flex items-center justify-center mb-8 shadow-md shadow-orange-200/50">
+        <Users className="text-orange-500" size={40} />
       </div>
-      <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-4">
-        Master Any Skill
+      <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-600 mb-4">
+        Rapid Volunteer Deployment
       </h1>
-      <p className="text-gray-400 mb-10 text-lg">
-        Tell us what you want to learn. Our AI will analyze your request and build a hyper-personalized path.
+      <p className="text-gray-500 mb-10 text-lg">
+        Enter the urgent NGO task. Our AI will analyze your skills and build a rapid training deployment path.
       </p>
       
       <form onSubmit={handleSubmit} className="space-y-6 text-left">
         <div>
-          <label className="block text-sm font-semibold text-gray-300 mb-2">What is your exact learning goal?</label>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">What is the urgent NGO task?</label>
           <input 
             type="text" 
-            className="w-full bg-gray-900 border border-gray-700 rounded-xl px-5 py-4 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-inner"
-            placeholder="e.g. Master React JS, Learn Python for AI" 
+            className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-5 py-4 text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all placeholder:text-gray-400"
+            placeholder="e.g. Disaster Relief Logistics, Basic First Aid" 
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             required
@@ -65,9 +66,9 @@ function Onboarding({ setRoadmap }) {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-gray-300 mb-2">Current Skill Level</label>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">Current Skill Level</label>
           <select 
-            className="w-full bg-gray-900 border border-gray-700 rounded-xl px-5 py-4 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-inner" 
+            className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-5 py-4 text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all" 
             value={skillLevel} 
             onChange={(e) => setSkillLevel(e.target.value)}
           >
@@ -79,9 +80,9 @@ function Onboarding({ setRoadmap }) {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-gray-300 mb-2">Time Available Per Day</label>
+          <label className="block text-sm font-semibold text-gray-700 mb-2">Time Available Per Day</label>
           <select 
-            className="w-full bg-gray-900 border border-gray-700 rounded-xl px-5 py-4 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-inner" 
+            className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-5 py-4 text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-all" 
             value={timePerDay} 
             onChange={(e) => setTimePerDay(e.target.value)}
           >
@@ -97,11 +98,11 @@ function Onboarding({ setRoadmap }) {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="submit"
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-blue-500/25 flex items-center justify-center gap-2" 
+            className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-4 px-4 rounded-xl transition-all shadow-lg hover:shadow-orange-300/50 flex items-center justify-center gap-2" 
             disabled={loading}
           >
-            {loading ? <Loader2 className="animate-spin" /> : <Zap size={20} className="text-yellow-300" />}
-            {loading ? 'Processing...' : 'Generate My Roadmap'}
+            {loading ? <Loader2 className="animate-spin" /> : <Zap size={20} className="text-yellow-200" />}
+            {loading ? 'Processing...' : 'Generate Deployment Path'}
           </motion.button>
         </div>
       </form>

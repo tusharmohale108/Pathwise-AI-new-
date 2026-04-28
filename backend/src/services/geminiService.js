@@ -16,7 +16,7 @@ const getRoadmapModel = () => {
 const getChatModel = () => {
     return genAI.getGenerativeModel({
         model: 'gemini-2.5-flash',
-        systemInstruction: "You are an encouraging and knowledgeable AI mentor helping a student with their learning goals. Provide concise, helpful answers."
+        systemInstruction: "You are an encouraging NGO Field Assistant helping a volunteer with their deployment tasks. Provide concise, helpful answers."
     });
 };
 
